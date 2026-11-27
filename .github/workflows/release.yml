@@ -1,0 +1,148 @@
+# Builds OMS Browser for macOS, Windows and Linux with BeeWare Briefcase and
+# publishes them as a GitHub release tagged with the version, e.g. v0.1.0.
+#
+# To release: bump `version` in pyproject.toml (and add a CHANGELOG.md entry),
+# then push to main. If a release for that version already exists, nothing is
+# built. You can also start it by hand from the Actions tab.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [pyproject.toml]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Read version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.read.outputs.tag }}
+      exists: ${{ steps.check.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read version from pyproject.toml
+        id: read
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
+      - name: Check whether this version is already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.read.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+             || git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TAG already exists; bump the version in pyproject.toml to release."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: version
+    if: needs.version.outputs.exists == 'false'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-15
+            command: briefcase package macOS app --adhoc-sign
+          - name: Windows
+            os: windows-latest
+            command: briefcase package windows app --adhoc-sign
+          # Linux packages are built in Docker for the target distro, and
+          # match the runner's CPU, so build on both x86_64 and ARM runners.
+          - name: Linux x86_64
+            os: ubuntu-24.04
+            command: briefcase package linux system --target ubuntu:24.04 --adhoc-sign
+          - name: Linux arm64
+            os: ubuntu-24.04-arm
+            command: briefcase package linux system --target ubuntu:24.04 --adhoc-sign
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install Python and Briefcase
+        run: uv sync
+
+      - name: Build and package
+        run: uv run ${{ matrix.command }} --no-input
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Upload Briefcase logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.os }}
+          path: logs/*
+          if-no-files-found: ignore
+
+  release:
+    name: Publish release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          version = os.environ["VERSION"]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          # The "## <version> ..." section, up to the next "## " heading.
+          match = re.search(
+              rf"^## {re.escape(version)}\b.*?\n(.*?)(?=^## |\Z)", text, re.M | re.S
+          )
+          notes = match.group(1).strip() if match else ""
+          open("notes.md", "w", encoding="utf-8").write(notes)
+          print(notes or "(no CHANGELOG entry; using generated notes)")
+          EOF
+
+      - name: Create release and upload packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -la dist
+          if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "OMS Browser $VERSION" \
+            "${notes[@]}"
