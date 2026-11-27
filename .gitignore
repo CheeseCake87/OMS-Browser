@@ -14,3 +14,5 @@ __pycache__/
 # IDE / OS
 .idea/
 .DS_Store
+
+.briefcase
