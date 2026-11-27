@@ -1,0 +1,16 @@
+# Profiles and browser data: contains live admin sign-in cookies. Never commit.
+data/
+
+# Briefcase build output, installers and logs
+build/
+dist/
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# IDE / OS
+.idea/
+.DS_Store
