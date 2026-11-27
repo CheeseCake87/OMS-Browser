@@ -1,3 +1,5 @@
+![screenshot.png](_assets/screenshot.png)
+
 # OMS Browser
 
 A desktop browser for working across multiple Microsoft admin accounts.
