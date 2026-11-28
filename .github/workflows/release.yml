@@ -1,9 +1,6 @@
-# Builds OMS Browser for macOS, Windows and Linux with BeeWare Briefcase and
-# publishes them as a GitHub release tagged with the version, e.g. v0.1.0.
-#
+# Builds OMS Browser with BeeWare Briefcase and publishes it as a GitHub
 # To release: bump `version` in pyproject.toml (and add a CHANGELOG.md entry),
-# then push to main. If a release for that version already exists, nothing is
-# built. You can also start it by hand from the Actions tab.
+# then push to main. Releases published this way build Windows only.
 name: Release
 
 on:
@@ -11,6 +8,12 @@ on:
     branches: [main]
     paths: [pyproject.toml]
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platforms to build
+        type: choice
+        default: all
+        options: [all, windows]
 
 concurrency:
   group: release
@@ -24,6 +27,7 @@ jobs:
       version: ${{ steps.read.outputs.version }}
       tag: ${{ steps.read.outputs.tag }}
       exists: ${{ steps.check.outputs.exists }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v5
 
@@ -49,6 +53,33 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Choose platforms
+        id: matrix
+        env:
+          # Automatic (push) releases build Windows only.
+          PLATFORMS: ${{ github.event_name == 'workflow_dispatch' && inputs.platforms || 'windows' }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          targets = [
+              {"name": "macOS", "os": "macos-15",
+               "command": "briefcase package macOS app --adhoc-sign"},
+              {"name": "Windows", "os": "windows-latest",
+               "command": "briefcase package windows app --adhoc-sign"},
+              # Linux packages are built in Docker for the target distro, and
+              # match the runner's CPU, so build on both x86_64 and ARM runners.
+              {"name": "Linux x86_64", "os": "ubuntu-24.04",
+               "command": "briefcase package linux system --target ubuntu:24.04 --adhoc-sign"},
+              {"name": "Linux arm64", "os": "ubuntu-24.04-arm",
+               "command": "briefcase package linux system --target ubuntu:24.04 --adhoc-sign"},
+          ]
+          if os.environ["PLATFORMS"] == "windows":
+              targets = [t for t in targets if t["name"] == "Windows"]
+          print("Building:", ", ".join(t["name"] for t in targets))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"matrix={json.dumps({'include': targets})}\n")
+          EOF
+
   build:
     name: Build (${{ matrix.name }})
     needs: version
@@ -56,22 +87,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            os: macos-15
-            command: briefcase package macOS app --adhoc-sign
-          - name: Windows
-            os: windows-latest
-            command: briefcase package windows app --adhoc-sign
-          # Linux packages are built in Docker for the target distro, and
-          # match the runner's CPU, so build on both x86_64 and ARM runners.
-          - name: Linux x86_64
-            os: ubuntu-24.04
-            command: briefcase package linux system --target ubuntu:24.04 --adhoc-sign
-          - name: Linux arm64
-            os: ubuntu-24.04-arm
-            command: briefcase package linux system --target ubuntu:24.04 --adhoc-sign
+      matrix: ${{ fromJSON(needs.version.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v5
 
