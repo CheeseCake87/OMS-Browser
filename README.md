@@ -1,4 +1,4 @@
-![screenshot.png](_assets/screenshot.png)
+![screenshot_28_11_26.png](_assets/screenshot_28_11_26.png)
 
 # OMS Browser
 
