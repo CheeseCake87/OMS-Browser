@@ -11,14 +11,14 @@ uv sync
 uv run oms-browser
 ```
 
-All data is stored in a `data/` folder:
+All data is stored in an `oms-browser-data/` folder:
 
 | How it's run                                                             | Data folder                                                                                                                |
 |--------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| From source (`uv run oms-browser`)                                       | `data/` in the directory you launch from                                                                                   |
-| macOS app                                                                | `data/` next to `OMS Browser.app`                                                                                          |
-| Windows app (per-user install)                                           | `data\` in the install folder, `%LOCALAPPDATA%\Programs\OMS Browser`                                                       |
-| Linux AppImage                                                           | `data/` next to the `.AppImage`                                                                                            |
+| From source (`uv run oms-browser`)                                       | `oms-browser-data/` in the directory you launch from                                                                       |
+| macOS app                                                                | `oms-browser-data/` next to `OMS Browser.app` (this will be in the Applications folder)                                    |
+| Windows app (per-user install)                                           | `oms-browser-data\` in the install folder, `%LOCALAPPDATA%\Programs\OMS Browser`                                           |
+| Linux AppImage                                                           | `oms-browser-data/` next to the `.AppImage`                                                                                |
 | Linux system package (.deb/.rpm), or any app whose folder isn't writable | the OS app-data folder: `~/.local/share/OMS Browser`, `%APPDATA%\OMS Browser`, `~/Library/Application Support/OMS Browser` |
 
 ## Building
