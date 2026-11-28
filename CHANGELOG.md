@@ -1,8 +1,6 @@
 # Changelog
 
-## 0.1.0 (2026-11-27)
+## 1.0.0 (2026-11-28)
 
-- First release: Microsoft admin profiles in separate, labelled Chromium browsers.
-- Tabs per profile, restored on next launch.
-- Downloads with a Save dialog.
-- Native app builds for macOS, Windows and Linux with BeeWare Briefcase.
+- First release
+- Automatic Windows build in release workflow, build locally for other releases.

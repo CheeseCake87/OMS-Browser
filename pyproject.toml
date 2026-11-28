@@ -1,6 +1,6 @@
 [project]
 name = "oms-browser"
-version = "0.1.0"
+version = "1.0.0"
 description = "Microsoft admin accounts in separate, labelled browser profiles"
 readme = "README.md"
 authors = [
