@@ -181,6 +181,7 @@ def main() -> None:
 
     :rtype: None
     """
+    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from .main_window import MainWindow, app_style
@@ -188,6 +189,9 @@ def main() -> None:
 
     app = QApplication(sys.argv)
     app.setApplicationName("OMS Browser")
+    # Packaged apps get their icon from the bundle; this covers running from
+    # source and the window/taskbar icon on Linux.
+    app.setWindowIcon(QIcon(str(PACKAGE_DIR / "resources" / "icon.png")))
     app.setStyleSheet(app_style(app.palette()))
 
     default_dir = find_data_dir()

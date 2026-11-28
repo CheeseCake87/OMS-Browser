@@ -38,9 +38,10 @@ formal_name = "OMS Browser"
 description = "Microsoft admin accounts in separate, labelled browser profiles"
 long_description = """A desktop browser for working across multiple Microsoft admin accounts.
 Each admin profile has its own isolated Chromium session (cookies, cache and
-storage), a coloured header naming the profile, tabs that are restored on the
-next launch, and downloads with a Save dialog.
+storage), tabs that are restored on the next launch, and downloads with a Save
+dialog.
 """
+icon = "icons/oms-browser"
 sources = ["src/oms_browser"]
 
 [tool.briefcase.app.oms-browser.macOS]
