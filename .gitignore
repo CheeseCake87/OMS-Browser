@@ -1,5 +1,6 @@
 # Profiles and browser data: contains live admin sign-in cookies. Never commit.
 data/
+oms-browser-data/
 
 # Briefcase build output, installers and logs
 build/

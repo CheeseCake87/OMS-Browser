@@ -48,7 +48,12 @@ class WebView(QWebEngineView):
 
 
 class BrowserTab(QWidget):
-    """One tab: navigation bar + web view."""
+    """One tab: navigation bar + web view.
+
+    :param browser: The profile browser that owns the tab and whose browser
+        profile its page uses.
+    :type browser: ProfileBrowser
+    """
 
     def __init__(self, browser: ProfileBrowser) -> None:
         super().__init__()
@@ -91,7 +96,10 @@ class BrowserTab(QWidget):
         self.view.setUrl(QUrl(self.browser.profile.url))
 
     def select_address(self) -> None:
-        """Focus and select the address, keeping its start in view."""
+        """Focus and select the address, keeping its start in view.
+
+        :rtype: None
+        """
         self.address.setFocus()
         # Select from the end back to the start, so the cursor (and the
         # visible part of a long URL) ends up at the beginning.
@@ -119,13 +127,25 @@ class BrowserTab(QWidget):
         self.fwd_btn.setEnabled(history.canGoForward())
 
     def release(self) -> None:
-        """Schedule deletion of the page (before the profile) and the tab."""
+        """Schedule deletion of the page (before the profile) and the tab.
+
+        :rtype: None
+        """
         self.view.page().deleteLater()
         self.deleteLater()
 
 
 class ProfileBrowser(QWidget):
-    """Profile header + tabs, all sharing one isolated browser profile."""
+    """Profile header + tabs, all sharing one isolated browser profile.
+
+    :param profile: The profile to show; its saved tabs are restored.
+    :type profile: Profile
+    :param store: The store that saves the profile and provides its browser
+        storage folder.
+    :type store: ProfileStore
+    :param parent: The parent widget, if any.
+    :type parent: QWidget | None
+    """
 
     # Status text for the main window (e.g. download progress).
     status_message = Signal(str)
@@ -236,8 +256,17 @@ class ProfileBrowser(QWidget):
         return self.tabs.currentWidget()
 
     def new_tab(self, url: QUrl | str | None = "", focus: bool = True) -> BrowserTab:
-        """Open a tab. ``url=""`` loads the profile's start page; ``None``
-        leaves it blank for Chromium to fill (used by ``createWindow``)."""
+        """Open a new tab in this profile.
+
+        :param url: The page to load. ``""`` loads the profile's start page;
+            ``None`` leaves it blank for Chromium to fill (used by
+            ``createWindow``).
+        :type url: QUrl | str | None
+        :param focus: Whether to switch to the new tab.
+        :type focus: bool
+        :return: The new tab.
+        :rtype: BrowserTab
+        """
         tab = BrowserTab(self)
         index = self.tabs.addTab(tab, "New tab")
         if url == "":
@@ -278,7 +307,10 @@ class ProfileBrowser(QWidget):
         self.tabs.setTabIcon(index, tab.view.icon())
 
     def shutdown(self) -> None:
-        """Release every page before the profile, as Qt WebEngine requires."""
+        """Release every page before the profile, as Qt WebEngine requires.
+
+        :rtype: None
+        """
         self.saving_paused = True  # keep the saved tabs for next launch
         while self.tabs.count():
             tab = self.tabs.widget(0)

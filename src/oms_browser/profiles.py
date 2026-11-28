@@ -30,6 +30,10 @@ class ProfileStore:
     Each profile also owns a browser storage directory under
     ``data_dir/browser/<id>`` holding its cookies, cache and local storage,
     so signing in to one profile never leaks into another.
+
+    :param data_dir: The folder to keep profiles and browser data in;
+        created if it doesn't exist.
+    :type data_dir: Path
     """
 
     def __init__(self, data_dir: Path) -> None:
