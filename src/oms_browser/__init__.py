@@ -2,6 +2,7 @@ import os
 import sys
 from pathlib import Path
 
+from .settings import Settings, has_profiles, move_data
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 
@@ -65,7 +66,10 @@ DATA_DIR_NAME = "oms-browser-data"
 
 
 def find_data_dir() -> Path:
-    """Where profiles and browser data are stored.
+    """The default folder for profiles and browser data.
+
+    The user can keep profile data somewhere else (see
+    :mod:`oms_browser.settings`); the settings file itself always stays here.
 
     - From source: ``oms-browser-data`` in the current working directory.
     - Packaged app: an ``oms-browser-data`` folder next to the app (OMS
@@ -74,7 +78,7 @@ def find_data_dir() -> Path:
     - If that isn't writable (e.g. C:\\Program Files, /usr): the OS app-data
       folder, such as %APPDATA%\\OMS Browser or ~/.local/share/OMS Browser.
 
-    :return: The folder to keep profiles and browser data in.
+    :return: The default data folder.
     :rtype: Path
     """
     if not is_packaged():
@@ -90,16 +94,112 @@ def find_data_dir() -> Path:
     )
 
 
+def open_data_dir(settings: Settings, default_dir: Path) -> Path | None:
+    """Find the data folder to use, asking the user if it's missing.
+
+    A folder the user chose may be on an encrypted or removable drive that
+    isn't unlocked or connected yet, so it's never created here: the user is
+    asked to try again, go back to the default folder, or quit.
+
+    :param settings: The app settings.
+    :type settings: Settings
+    :param default_dir: The default data folder.
+    :type default_dir: Path
+    :return: The data folder, or None if the user chose to quit.
+    :rtype: Path | None
+    """
+    from PySide6.QtWidgets import QMessageBox
+
+    while settings.data_dir:
+        folder = Path(settings.data_dir)
+        if folder.is_dir():
+            return folder
+        box = QMessageBox(
+            QMessageBox.Icon.Warning,
+            "Profile data folder not found",
+            f"OMS Browser keeps its profile data in:\n\n{folder}\n\nbut that "
+            "folder can't be found. If it's on an encrypted or removable drive, "
+            "unlock or connect the drive, then try again.",
+        )
+        retry = box.addButton("Try again", QMessageBox.ButtonRole.AcceptRole)
+        default = box.addButton(
+            "Use default folder", QMessageBox.ButtonRole.DestructiveRole
+        )
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.setDefaultButton(retry)
+        box.exec()
+        if box.clickedButton() is retry:
+            continue
+        if box.clickedButton() is not default:
+            return None
+        settings.data_dir = None
+        settings.move_from = None
+        settings.save()
+    return default_dir
+
+
+def finish_move(settings: Settings, data_dir: Path, default_dir: Path) -> Path:
+    """Move profiles into a newly chosen data folder, if a move is waiting.
+
+    Moves happen at startup, before any browser has the files open. If the
+    move fails, the old folder stays in use.
+
+    :param settings: The app settings.
+    :type settings: Settings
+    :param data_dir: The data folder the settings point to.
+    :type data_dir: Path
+    :param default_dir: The default data folder.
+    :type default_dir: Path
+    :return: The data folder to use.
+    :rtype: Path
+    """
+    if not settings.move_from:
+        return data_dir
+    from PySide6.QtWidgets import QMessageBox
+
+    source = Path(settings.move_from)
+    settings.move_from = None
+    if source != data_dir and has_profiles(source) and not has_profiles(data_dir):
+        try:
+            move_data(source, data_dir)
+        except OSError as error:
+            QMessageBox.critical(
+                None,
+                "Couldn't move profile data",
+                f"Your profiles couldn't be moved to:\n\n{data_dir}\n\n{error}\n\n"
+                f"They're still in {source}, and OMS Browser will keep using "
+                "that folder.",
+            )
+            settings.data_dir = None if source == default_dir else str(source)
+            data_dir = source
+    settings.save()
+    return data_dir
+
+
 def main() -> None:
+    """Start OMS Browser.
+
+    :rtype: None
+    """
     from PySide6.QtWidgets import QApplication
 
-    from .main_window import APP_STYLE, MainWindow
+    from .main_window import MainWindow, app_style
     from .profiles import ProfileStore
 
     app = QApplication(sys.argv)
     app.setApplicationName("OMS Browser")
-    app.setStyleSheet(APP_STYLE)
+    app.setStyleSheet(app_style(app.palette()))
 
-    window = MainWindow(ProfileStore(find_data_dir()))
+    default_dir = find_data_dir()
+    settings = Settings.load(default_dir)
+    data_dir = open_data_dir(settings, default_dir)
+    if data_dir is None:
+        return
+    data_dir = finish_move(settings, data_dir, default_dir)
+
+    window = MainWindow(ProfileStore(data_dir), settings, default_dir)
+    # Quitting without closing the window first (e.g. from the Dock) skips
+    # closeEvent, so tear the browsers down here too.
+    app.aboutToQuit.connect(window.shutdown)
     window.show()
     sys.exit(app.exec())

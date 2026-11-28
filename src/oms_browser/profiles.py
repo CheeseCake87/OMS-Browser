@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -8,9 +9,12 @@ from pathlib import Path
 
 DEFAULT_URL = "https://admin.microsoft.com/"
 
-# Header colour for new profiles; change it per profile via Edit.
-# Dark enough for the header's white text to stay readable.
+# Colour of a new profile's dot in the profile list; change it via Edit.
 DEFAULT_COLOR = "#616161"
+
+# Profile ids name a folder under ``browser/`` that is deleted with the
+# profile, so only ids in the form ``uuid4().hex`` generates are accepted.
+ID_PATTERN = re.compile(r"[0-9a-f]{32}")
 
 
 @dataclass
@@ -46,7 +50,18 @@ class ProfileStore:
         if not self.file.exists():
             return []
         raw = json.loads(self.file.read_text(encoding="utf-8"))
-        return [Profile(**p) for p in raw]
+        profiles = [Profile(**p) for p in raw]
+        changed = False
+        for profile in profiles:
+            if not ID_PATTERN.fullmatch(str(profile.id)):
+                # An edited or corrupt id could point outside the data folder;
+                # give the profile a fresh id (and so fresh, empty storage).
+                profile.id = uuid.uuid4().hex
+                changed = True
+        if changed:
+            self.profiles = profiles
+            self.save()
+        return profiles
 
     def save(self) -> None:
         tmp = self.file.with_suffix(".tmp")
@@ -74,4 +89,5 @@ class ProfileStore:
     def remove(self, profile: Profile) -> None:
         self.profiles = [p for p in self.profiles if p.id != profile.id]
         self.save()
-        shutil.rmtree(self.storage_dir(profile), ignore_errors=True)
+        if ID_PATTERN.fullmatch(str(profile.id)):
+            shutil.rmtree(self.storage_dir(profile), ignore_errors=True)

@@ -4,7 +4,28 @@
 
 A desktop browser for working across multiple Microsoft admin accounts.
 
-Uses the embedded Chromium view in Qt WebEngine.
+No more switching between Microsoft accounts using the awful 
+top right "switch accounts" method.
+
+Each added profile in the OMS Browser adds a unique folder in 
+the `oms-browser-data/` folder. In that folder the log in 
+sessions and open tabs are saved given you a super faster 
+account switching experience.
+
+It's essentially the same as switching profiles on Chrome
+(or other profile enabled browsers) - but this one is scoped 
+to prioritise that profile switching.
+
+The library is MIT licensed, so feel free to look 
+over the code to make sure it's safe. I know IT service providers 
+are paranoid about security, and are often scared of code.
+
+Or you could prompt your AI to look over it for you. Here's a prompt:
+
+```
+Look over the code in this repo https://github.com/CheeseCake87/OMS-Browser 
+and tell me if it is secure.
+```
 
 ```sh
 uv sync
@@ -20,6 +41,25 @@ All data is stored in an `oms-browser-data/` folder:
 | Windows app (per-user install)                                           | `oms-browser-data\` in the install folder, `%LOCALAPPDATA%\Programs\OMS Browser`                                           |
 | Linux AppImage                                                           | `oms-browser-data/` next to the `.AppImage`                                                                                |
 | Linux system package (.deb/.rpm), or any app whose folder isn't writable | the OS app-data folder: `~/.local/share/OMS Browser`, `%APPDATA%\OMS Browser`, `~/Library/Application Support/OMS Browser` |
+
+### Choosing where profile data is kept
+
+Click **Settings** (or press ⌘, / Ctrl+,) to choose a different profile data
+folder, for example one on an encrypted drive (BitLocker, FileVault or a
+VeraCrypt volume), and to set the start page for new profiles.
+
+- The new folder is used the next time OMS Browser starts. You can move your
+  existing profiles there; they're copied, then deleted from the old folder.
+- If the chosen folder can't be found at startup (for example, the encrypted
+  drive isn't unlocked yet), OMS Browser asks you to try again, use the default
+  folder, or quit. It never creates the folder itself.
+- The setting is saved in `settings.json` in the default data folder above.
+  Without it, OMS Browser works exactly as before.
+
+> **Don't keep profile data in OneDrive, iCloud Drive, Dropbox, Google Drive or
+> any other synced folder.** It holds your signed-in admin sessions, and anyone
+> with a copy can use them without a password or MFA. OMS Browser warns you if
+> the folder looks synced.
 
 ## Building
 

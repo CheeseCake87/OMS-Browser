@@ -1,7 +1,8 @@
-"""Embedded Chromium browser for a single profile: name header, then tabs."""
+"""Embedded Chromium browser for a single profile: a set of tabs."""
 
 from __future__ import annotations
 
+import shiboken6
 from PySide6.QtCore import QUrl, Qt, Signal
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest,
@@ -12,7 +13,6 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QTabWidget,
     QToolButton,
@@ -136,7 +136,7 @@ class BrowserTab(QWidget):
 
 
 class ProfileBrowser(QWidget):
-    """Profile header + tabs, all sharing one isolated browser profile.
+    """Tabs for one profile, all sharing one isolated browser profile.
 
     :param profile: The profile to show; its saved tabs are restored.
     :type profile: Profile
@@ -156,6 +156,8 @@ class ProfileBrowser(QWidget):
         self.store = store
         # Suppresses saving while tabs are being restored or torn down.
         self.saving_paused = True
+        # Set once shutdown() has deleted the pages and profile.
+        self.is_shut_down = False
 
         storage = store.storage_dir(profile)
         storage.mkdir(parents=True, exist_ok=True)
@@ -171,10 +173,6 @@ class ProfileBrowser(QWidget):
         )
         self.web_profile = builder.createProfile(profile.id, self)
         self.web_profile.downloadRequested.connect(self.on_download_requested)
-
-        # Header showing which profile you're looking at.
-        self.header = QLabel()
-        self.header.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
@@ -193,22 +191,13 @@ class ProfileBrowser(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self.header)
         layout.addWidget(self.tabs, 1)
 
-        self.refresh_header()
         self.restore_tabs()
 
         # Keep the saved tab list up to date as tabs change.
         self.tabs.currentChanged.connect(self.save_tabs)
         self.tabs.tabBar().tabMoved.connect(self.save_tabs)
-
-    def refresh_header(self) -> None:
-        self.header.setText(self.profile.name)
-        self.header.setStyleSheet(
-            f"background: {self.profile.color}; color: white;"
-            "font-size: 16px; font-weight: 600; padding: 8px;"
-        )
 
     # --- downloads --------------------------------------------------------
 
@@ -307,13 +296,23 @@ class ProfileBrowser(QWidget):
         self.tabs.setTabIcon(index, tab.view.icon())
 
     def shutdown(self) -> None:
-        """Release every page before the profile, as Qt WebEngine requires.
+        """Delete every page, then the profile, as Qt WebEngine requires.
+
+        Everything is deleted straight away rather than with deleteLater():
+        when the app quits, the event loop can stop before deferred deletions
+        run. The profile was then destroyed along with this widget while its
+        pages still referenced it, crashing the app on quit ("shared QObject
+        was deleted directly"). Safe to call more than once.
 
         :rtype: None
         """
+        if self.is_shut_down:
+            return
+        self.is_shut_down = True
         self.saving_paused = True  # keep the saved tabs for next launch
         while self.tabs.count():
             tab = self.tabs.widget(0)
             self.tabs.removeTab(0)
-            tab.release()
-        self.web_profile.deleteLater()
+            # Deleting the tab deletes its view and the view's page.
+            shiboken6.delete(tab)
+        shiboken6.delete(self.web_profile)

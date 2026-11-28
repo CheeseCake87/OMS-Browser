@@ -15,6 +15,10 @@ on:
         default: all
         options: [all, windows]
 
+# Read-only by default; only the release job may write (to create the release).
+permissions:
+  contents: read
+
 concurrency:
   group: release
   cancel-in-progress: false
