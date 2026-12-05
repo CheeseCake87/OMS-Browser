@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Optional PIN asked for when OMS Browser starts (Settings → Set PIN)
+
 ## 1.0.1 (2026-11-28)
 
 - Add app icon

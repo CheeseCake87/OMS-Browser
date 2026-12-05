@@ -61,6 +61,21 @@ VeraCrypt volume), and to set the start page for new profiles.
 > with a copy can use them without a password or MFA. OMS Browser warns you if
 > the folder looks synced.
 
+### Startup PIN
+
+In **Settings**, click **Set PIN…** to make OMS Browser ask for a PIN (4–32
+digits) every time it starts. Each wrong PIN makes you wait longer before the
+next try, up to 30 seconds.
+
+- The PIN is saved only as a salted scrypt hash in `settings.json`, never as
+  plain text.
+- It stops someone opening OMS Browser on a computer that's already unlocked.
+  It **doesn't** encrypt your profile data: anyone who can read the data folder
+  can still copy the signed-in sessions. Keep the folder on an encrypted drive
+  as well.
+- Forgot your PIN? Quit OMS Browser, open `settings.json` in the default data
+  folder, change the `"pin_hash"` value to `null`, and start it again.
+
 ## Building
 
 Briefcase is a dev dependency, so `uv sync` installs it.

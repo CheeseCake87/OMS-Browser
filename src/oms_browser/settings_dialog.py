@@ -1,4 +1,4 @@
-"""Settings dialog: profile data folder and the default start page."""
+"""Settings dialog: profile data folder, default start page and startup PIN."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import can_write
+from .pin import SetPinDialog
 from .profiles import DEFAULT_URL
 from .settings import Settings, cloud_service, has_profiles, is_inside, normalize_url
 
@@ -34,7 +35,8 @@ SYNC_WARNING = (
 
 
 class SettingsDialog(QDialog):
-    """Lets the user choose the profile data folder and default start page.
+    """Lets the user choose the profile data folder, default start page and
+    startup PIN.
 
     A new data folder takes effect the next time the app starts, when the
     current profiles can be moved there safely (nothing has them open).
@@ -64,6 +66,8 @@ class SettingsDialog(QDialog):
         # Set when the data folder changes, so the app needs a restart.
         self.restart_needed = False
         self.folder = Path(settings.data_dir) if settings.data_dir else default_dir
+        # Saved only when the dialog is accepted.
+        self.pin_hash = settings.pin_hash
 
         self.setStyleSheet(
             "QLineEdit { padding: 8px 10px; }"
@@ -130,6 +134,25 @@ class SettingsDialog(QDialog):
         self.url_edit = QLineEdit(settings.default_url)
         self.url_edit.setPlaceholderText(DEFAULT_URL)
 
+        # --- Startup PIN ----------------------------------------------------
+        self.pin_status = QLabel()
+        self.pin_btn = QPushButton()
+        self.pin_btn.clicked.connect(self.set_pin)
+        self.remove_pin_btn = QPushButton("Remove PIN")
+        self.remove_pin_btn.clicked.connect(self.remove_pin)
+        pin_row = QHBoxLayout()
+        pin_row.setSpacing(6)
+        pin_row.addWidget(self.pin_status, 1)
+        pin_row.addWidget(self.pin_btn)
+        pin_row.addWidget(self.remove_pin_btn)
+        pin_note = QLabel(
+            "Asked for each time OMS Browser starts. It stops someone opening "
+            "the app on an unlocked computer, but doesn't encrypt your profile "
+            "data, so keep the folder above on an encrypted drive too."
+        )
+        pin_note.setWordWrap(True)
+        pin_note.setStyleSheet("color: palette(placeholder-text);")
+
         # A plain column rather than a QFormLayout, which cuts off
         # word-wrapped labels.
         form = QVBoxLayout()
@@ -143,6 +166,10 @@ class SettingsDialog(QDialog):
         form.addSpacing(12)
         form.addWidget(QLabel("Start page for new profiles"))
         form.addWidget(self.url_edit)
+        form.addSpacing(12)
+        form.addWidget(QLabel("Startup PIN"))
+        form.addLayout(pin_row)
+        form.addWidget(pin_note)
 
         cancel_btn = QPushButton("Cancel")
         cancel_btn.clicked.connect(self.reject)
@@ -164,6 +191,35 @@ class SettingsDialog(QDialog):
         layout.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
 
         self.set_folder(self.folder)
+        self.show_pin()
+
+    def show_pin(self) -> None:
+        """Show whether a PIN is set, and the buttons that go with it.
+
+        :rtype: None
+        """
+        has_pin = bool(self.pin_hash)
+        self.pin_status.setText("PIN is on" if has_pin else "No PIN")
+        self.pin_btn.setText("Change PIN…" if has_pin else "Set PIN…")
+        self.remove_pin_btn.setVisible(has_pin)
+
+    def set_pin(self) -> None:
+        """Ask for a new PIN; it's saved when the dialog is accepted.
+
+        :rtype: None
+        """
+        dlg = SetPinDialog(self)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self.pin_hash = dlg.pin_hash
+            self.show_pin()
+
+    def remove_pin(self) -> None:
+        """Turn the PIN off; saved when the dialog is accepted.
+
+        :rtype: None
+        """
+        self.pin_hash = None
+        self.show_pin()
 
     def choose_folder(self) -> None:
         """Ask the user for a folder and show it as the new data folder.
@@ -249,6 +305,7 @@ class SettingsDialog(QDialog):
                 if answer != QMessageBox.StandardButton.Yes:
                     return
 
+        self.settings.pin_hash = self.pin_hash
         self.settings.default_url = normalize_url(self.url_edit.text()) or DEFAULT_URL
         if changed:
             self.settings.data_dir = None if folder == self.default_dir else str(folder)

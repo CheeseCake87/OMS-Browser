@@ -196,6 +196,11 @@ def main() -> None:
 
     default_dir = find_data_dir()
     settings = Settings.load(default_dir)
+    if settings.pin_hash:
+        from .pin import UnlockDialog
+
+        if UnlockDialog(settings.pin_hash).exec() != UnlockDialog.DialogCode.Accepted:
+            return
     data_dir = open_data_dir(settings, default_dir)
     if data_dir is None:
         return

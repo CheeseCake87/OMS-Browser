@@ -46,6 +46,7 @@ VALUE_TYPES: dict[str, tuple[type, ...]] = {
     "default_url": (str,),
     "move_from": (str, type(None)),
     "sidebar_hidden": (bool,),
+    "pin_hash": (str, type(None)),
 }
 
 
@@ -66,6 +67,9 @@ class Settings:
     :param sidebar_hidden: Whether the profile list was hidden when the app
         was last used.
     :type sidebar_hidden: bool
+    :param pin_hash: The hash of the PIN asked for at startup (see
+        :mod:`oms_browser.pin`), or None for no PIN.
+    :type pin_hash: str | None
     """
 
     file: Path = field(repr=False)
@@ -73,6 +77,7 @@ class Settings:
     default_url: str = DEFAULT_URL
     move_from: str | None = None
     sidebar_hidden: bool = False
+    pin_hash: str | None = None
 
     @classmethod
     def load(cls, default_dir: Path) -> Settings:
