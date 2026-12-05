@@ -1,9 +1,8 @@
-"""Generate the OMS Browser app icon: a white spiral on a blue rounded square.
+"""Generate the OMS Browser app icons from ``_assets/logo.svg``.
 
 Writes, next to this script:
 
-- ``oms-browser.svg``           the full-size design (source of truth)
-- ``oms-browser-small.svg``     a simpler spiral that stays legible at 16-32 px
+- ``oms-browser.svg``           the logo placed on the macOS icon grid
 - ``oms-browser-<size>.png``    16-1024 px, used by Briefcase for Linux
 - ``oms-browser.icns``          macOS (built with ``iconutil``)
 - ``oms-browser.ico``           Windows
@@ -15,7 +14,7 @@ Run from anywhere: ``python3 icons/make_icons.py``.
 
 from __future__ import annotations
 
-import math
+import re
 import shutil
 import struct
 import subprocess
@@ -24,73 +23,44 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 NAME = "oms-browser"
+LOGO = HERE.parent / "_assets" / "logo.svg"
 RUNTIME_ICON = HERE.parent / "src" / "oms_browser" / "resources" / "icon.png"
 
 CANVAS = 1024
 # macOS icon grid: an 824 px rounded square centred on a 1024 px canvas.
 TILE = 824
-TILE_RADIUS = 185
-TOP_BLUE = "#3B8BFF"
-BOTTOM_BLUE = "#1747B8"
 
 
-def spiral_path(turns: float, outer_radius: float, steps: int = 600) -> str:
-    """An Archimedean spiral (radius grows evenly per turn) as an SVG path.
+def icon_svg(logo: str) -> str:
+    """The logo scaled onto the icon grid, with a soft drop shadow.
 
-    :param turns: How many times the spiral winds round.
-    :type turns: float
-    :param outer_radius: The radius at the outer end, in pixels.
-    :type outer_radius: float
-    :param steps: How many straight segments approximate the curve.
-    :type steps: int
-    :return: The SVG path data, centred on the canvas.
+    The logo fills its own canvas edge to edge, so it is shrunk to the
+    824 px tile to match the size of other macOS app icons.
+
+    :param logo: The SVG markup of the logo.
+    :type logo: str
+    :return: The SVG markup of the icon.
     :rtype: str
     """
-    end = turns * 2 * math.pi
-    raw = []
-    for i in range(steps + 1):
-        theta = end * i / steps
-        r = outer_radius * theta / end
-        # Start pointing up and wind clockwise outwards.
-        raw.append((r * math.sin(theta), -r * math.cos(theta)))
-    # A spiral is lopsided around its starting point, so centre its bounding
-    # box on the canvas instead, to make it look centred.
-    xs, ys = [x for x, _ in raw], [y for _, y in raw]
-    dx = CANVAS / 2 - (min(xs) + max(xs)) / 2
-    dy = CANVAS / 2 - (min(ys) + max(ys)) / 2
-    return "M" + " L".join(f"{x + dx:.1f},{y + dy:.1f}" for x, y in raw)
-
-
-def icon_svg(turns: float, stroke: float, outer_radius: float) -> str:
-    """The icon as an SVG document.
-
-    :param turns: How many times the spiral winds round.
-    :type turns: float
-    :param stroke: The spiral's line width, in pixels.
-    :type stroke: float
-    :param outer_radius: The radius at the spiral's outer end, in pixels.
-    :type outer_radius: float
-    :return: The SVG markup.
-    :rtype: str
-    """
+    root = re.search(r"<svg\b[^>]*>", logo)
+    if root is None:
+        raise ValueError(f"No <svg> element in {LOGO}")
+    viewbox = re.search(r'viewBox="([^"]+)"', root.group(0))
+    if viewbox is None:
+        raise ValueError(f"The <svg> element in {LOGO} has no viewBox")
+    min_x, min_y, width, height = (float(v) for v in viewbox.group(1).replace(",", " ").split())
+    scale = TILE / max(width, height)
     inset = (CANVAS - TILE) / 2
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">
+    body = logo[root.end() : logo.rindex("</svg>")]
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
   <defs>
-    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="{TOP_BLUE}"/>
-      <stop offset="1" stop-color="{BOTTOM_BLUE}"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
-      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
       <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="0.28"/>
     </filter>
   </defs>
-  <rect x="{inset}" y="{inset}" width="{TILE}" height="{TILE}" rx="{TILE_RADIUS}" fill="url(#blue)" filter="url(#shadow)"/>
-  <rect x="{inset}" y="{inset}" width="{TILE}" height="{TILE}" rx="{TILE_RADIUS}" fill="url(#shine)"/>
-  <path d="{spiral_path(turns, outer_radius)}" fill="none" stroke="#FFFFFF" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round"/>
+  <g filter="url(#shadow)">
+    <g transform="translate({inset:g},{inset:g}) scale({scale:g}) translate({-min_x:g},{-min_y:g})">{body}</g>
+  </g>
 </svg>
 """
 
@@ -140,18 +110,12 @@ def main() -> None:
     :rtype: None
     """
     full = HERE / f"{NAME}.svg"
-    small = HERE / f"{NAME}-small.svg"
-    full.write_text(icon_svg(turns=3, stroke=50, outer_radius=300), encoding="utf-8")
-    # Fewer, thicker turns so the spiral still reads at 16-32 px.
-    small.write_text(icon_svg(turns=1.75, stroke=88, outer_radius=290), encoding="utf-8")
-
-    def source(size: int) -> Path:
-        return small if size <= 32 else full
+    full.write_text(icon_svg(LOGO.read_text(encoding="utf-8")), encoding="utf-8")
 
     png = {}
     for size in (16, 24, 32, 48, 64, 128, 256, 512, 1024):
         png[size] = HERE / f"{NAME}-{size}.png"
-        render(source(size), size, png[size])
+        render(full, size, png[size])
 
     write_ico({s: png[s] for s in (16, 24, 32, 48, 64, 128, 256)}, HERE / f"{NAME}.ico")
 
@@ -160,8 +124,8 @@ def main() -> None:
             iconset = Path(tmp) / f"{NAME}.iconset"
             iconset.mkdir()
             for size in (16, 32, 128, 256, 512):
-                render(source(size), size, iconset / f"icon_{size}x{size}.png")
-                render(source(size * 2), size * 2, iconset / f"icon_{size}x{size}@2x.png")
+                render(full, size, iconset / f"icon_{size}x{size}.png")
+                render(full, size * 2, iconset / f"icon_{size}x{size}@2x.png")
             subprocess.run(
                 ["iconutil", "-c", "icns", str(iconset), "-o", str(HERE / f"{NAME}.icns")],
                 check=True,
