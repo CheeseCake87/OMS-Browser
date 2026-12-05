@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 500 500" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(3.703704,0,0,3.401361,-381.481481,-411.564626)">
+        <path d="M204.25,121C222.877,121 238,137.467 238,157.75L238,231.25C238,251.533 222.877,268 204.25,268L136.75,268C118.123,268 103,251.533 103,231.25L103,157.75C103,137.467 118.123,121 136.75,121L204.25,121Z" style="fill:rgb(38,38,38);"/>
+    </g>
+    <g transform="matrix(1,0,0,1,-93,38.035714)">
+        <g transform="matrix(1,0,0,1,83,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,83,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+    </g>
+    <g transform="matrix(0.486111,0,0,0.47123,26.736111,260.329365)">
+        <g transform="matrix(1,0,0,1,83,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,83,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+    </g>
+    <g transform="matrix(0.219425,0,0,0.212708,150.075328,307.897432)">
+        <g transform="matrix(1,0,0,1,83,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,83,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+    </g>
+    <g transform="matrix(1.361111,0,0,1.319444,15.861111,-20.742063)">
+        <g transform="matrix(1,0,0,1,83,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,0)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,162,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+        <g transform="matrix(1,0,0,1,83,79)">
+            <rect x="78" y="112" width="65" height="65" style="fill:rgb(224,224,224);"/>
+        </g>
+    </g>
+</svg>
